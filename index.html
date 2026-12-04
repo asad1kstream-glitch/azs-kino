@@ -33,6 +33,15 @@ header{position:sticky;top:0;background:var(--bg);padding:18px 0 12px;z-index:2}
 .poster .t{font-weight:800;font-size:15px;line-height:1.2;text-transform:uppercase;text-shadow:0 2px 8px rgba(0,0,0,.6)}
 .meta{padding:10px 12px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
 .empty{text-align:center;color:var(--muted);padding:60px 10px;line-height:1.7}
+.tabs{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
+.tab{flex:1;text-align:center;padding:9px 0;border-radius:9px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);cursor:pointer}
+.tab.on{background:var(--red);color:#fff}
+.row{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.pos{width:28px;height:28px;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.m0 .pos{background:#d4a72c;color:#111}.m1 .pos{background:#b8bcc6;color:#111}.m2 .pos{background:#b07045;color:#111}
+.m0{border-color:#d4a72c55}
+.nm{flex:1;font-weight:700}
+.cn{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px}
 footer{text-align:center;color:var(--muted);font-size:12px;margin-top:28px}
 footer a{color:var(--text);text-decoration:none}
 </style>
@@ -40,27 +49,35 @@ footer a{color:var(--text);text-decoration:none}
 <body>
 <header>
   <div class="brand"><div class="logo"><b>AZS</b></div><div class="sub">Tarjima kinolar</div></div>
+  <div class="tabs"><div class="tab on" data-t="f">Kinolar</div><div class="tab" data-t="t">Top tomoshabinlar</div></div>
+  <div id="fhead">
   <input class="search" id="q" placeholder="Kino nomi yoki kodi" autocomplete="off">
   <div class="chips" id="chips"></div>
+  </div>
 </header>
+<div id="films">
 <div class="count" id="count"></div>
 <div class="grid" id="grid"></div>
+</div>
+<div id="top" style="display:none"></div>
 <footer>Kanal: <a href="https://t.me/AZSKINOLAR" id="ch">@AZSKINOLAR</a></footer>
 <script>
 const BOT = "azs_kino_bot";
 const tg = window.Telegram && Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor("#0b0b0e"); tg.setBackgroundColor("#0b0b0e"); }
 
-// The bot puts the catalog in the address after "#": base64url of [[code, title, genre], ...]
+// The bot puts the catalog in the address after "#": base64url of {f: [[code, title, genre], ...], t: [[name, count], ...]}
 function load() {
   try {
     let s = location.hash.slice(1).replace(/-/g, "+").replace(/_/g, "/");
     while (s.length % 4) s += "=";
     const bytes = Uint8Array.from(atob(s), c => c.charCodeAt(0));
     return JSON.parse(new TextDecoder().decode(bytes));
-  } catch (e) { return []; }
+  } catch (e) { return {}; }
 }
-const films = load();
+const DATA = load();
+const films = Array.isArray(DATA) ? DATA : (DATA.f || []);
+const TOP = Array.isArray(DATA) ? [] : (DATA.t || []);
 let genre = "";
 
 function hue(code) { let h = 0; for (const c of String(code)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
@@ -89,17 +106,31 @@ function draw() {
         <div class="code">${esc(f[0])}</div><div class="t">${esc(f[1] || "Kino " + f[0])}</div></div>
       <div class="meta">${esc(f[2] || "Tarjima kino")}</div></div>`;
   }).join("");
-  grid.querySelectorAll(".film").forEach(el => el.onclick = () => open(el.dataset.c));
+  grid.querySelectorAll(".film").forEach(el => el.onclick = () => openFilm(el.dataset.c));
 }
 
-function open(code) {
+function openFilm(code) {
   const url = `https://t.me/${BOT}?start=${encodeURIComponent(code)}`;
   if (tg) { tg.HapticFeedback && tg.HapticFeedback.impactOccurred("light"); tg.openTelegramLink(url); tg.close(); }
   else location.href = url;
 }
 document.getElementById("ch").onclick = e => { if (tg) { e.preventDefault(); tg.openTelegramLink("https://t.me/AZSKINOLAR"); } };
 document.getElementById("q").oninput = draw;
-chips(); draw();
+
+function drawTop() {
+  const box = document.getElementById("top");
+  if (!TOP.length) { box.innerHTML = `<div class="empty">Reyting hali bo'sh.<br>Kino ko'ring va birinchi bo'ling.</div>`; return; }
+  box.innerHTML = `<div class="count">Eng faol tomoshabinlar</div>` + TOP.map((u, i) =>
+    `<div class="row${i < 3 ? " m" + i : ""}"><div class="pos">${i + 1}</div><div class="nm">${esc(u[0])}</div><div class="cn">${u[1]} ta kino</div></div>`).join("");
+}
+function tab(name) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.t === name));
+  document.getElementById("films").style.display = name === "f" ? "" : "none";
+  document.getElementById("fhead").style.display = name === "f" ? "" : "none";
+  document.getElementById("top").style.display = name === "t" ? "" : "none";
+}
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => tab(t.dataset.t));
+chips(); draw(); drawTop();
 </script>
 </body>
 </html>
