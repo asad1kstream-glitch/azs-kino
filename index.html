@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AZS TARJIMA KINOLAR</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#0b0b0e;--card:#16161b;--line:#26262e;--text:#f2f2f4;--muted:#8d8d98;--red:#e3192c}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:0 16px 32px}
+header{position:sticky;top:0;background:var(--bg);padding:18px 0 12px;z-index:2}
+.brand{display:flex;align-items:baseline;gap:10px;margin-bottom:14px}
+.logo{font-weight:900;font-size:26px;letter-spacing:1px}
+.logo b{color:var(--red)}
+.sub{font-size:12px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+.search{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--text);
+  font-size:15px;padding:12px 14px;outline:none}
+.search:focus{border-color:var(--red)}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-top:12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:20px;
+  padding:6px 14px;font-size:12px;letter-spacing:1px;text-transform:uppercase;cursor:pointer}
+.chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.count{color:var(--muted);font-size:12px;letter-spacing:1px;text-transform:uppercase;margin:16px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.film{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;
+  transition:transform .15s,border-color .15s}
+.film:active{transform:scale(.97);border-color:var(--red)}
+.poster{aspect-ratio:2/3;display:flex;flex-direction:column;justify-content:flex-end;padding:12px;position:relative}
+.poster .code{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.55);border-radius:8px;padding:3px 8px;
+  font-size:12px;font-weight:700;letter-spacing:1px}
+.poster .t{font-weight:800;font-size:15px;line-height:1.2;text-transform:uppercase;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.meta{padding:10px 12px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.empty{text-align:center;color:var(--muted);padding:60px 10px;line-height:1.7}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:28px}
+footer a{color:var(--text);text-decoration:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo"><b>AZS</b></div><div class="sub">Tarjima kinolar</div></div>
+  <input class="search" id="q" placeholder="Kino nomi yoki kodi" autocomplete="off">
+  <div class="chips" id="chips"></div>
+</header>
+<div class="count" id="count"></div>
+<div class="grid" id="grid"></div>
+<footer>Kanal: <a href="https://t.me/AZSKINOLAR" id="ch">@AZSKINOLAR</a></footer>
+<script>
+const BOT = "azs_kino_bot";
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor("#0b0b0e"); tg.setBackgroundColor("#0b0b0e"); }
+
+// The bot puts the catalog in the address after "#": base64url of [[code, title, genre], ...]
+function load() {
+  try {
+    let s = location.hash.slice(1).replace(/-/g, "+").replace(/_/g, "/");
+    while (s.length % 4) s += "=";
+    const bytes = Uint8Array.from(atob(s), c => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch (e) { return []; }
+}
+const films = load();
+let genre = "";
+
+function hue(code) { let h = 0; for (const c of String(code)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function chips() {
+  const gs = [...new Set(films.map(f => f[2]).filter(Boolean))].sort();
+  const box = document.getElementById("chips");
+  box.style.display = gs.length ? "flex" : "none";
+  box.innerHTML = ["", ...gs].map(g => `<div class="chip${g === genre ? " on" : ""}" data-g="${esc(g)}">${g ? esc(g) : "Hammasi"}</div>`).join("");
+  box.querySelectorAll(".chip").forEach(el => el.onclick = () => { genre = el.dataset.g; chips(); draw(); });
+}
+
+function draw() {
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const list = films.filter(f => (!genre || f[2] === genre) &&
+    (!q || String(f[0]).includes(q) || String(f[1]).toLowerCase().includes(q)));
+  document.getElementById("count").textContent = films.length ? `Kinolar: ${list.length}` : "";
+  const grid = document.getElementById("grid");
+  if (!films.length) { grid.innerHTML = `<div class="empty" style="grid-column:1/-1">Hozircha kinolar yo'q.<br>Tez orada qo'shiladi.</div>`; return; }
+  if (!list.length) { grid.innerHTML = `<div class="empty" style="grid-column:1/-1">Hech narsa topilmadi.</div>`; return; }
+  grid.innerHTML = list.map(f => {
+    const h = hue(f[0]);
+    return `<div class="film" data-c="${esc(f[0])}">
+      <div class="poster" style="background:linear-gradient(160deg,hsl(${h},55%,22%),#0b0b0e 85%)">
+        <div class="code">${esc(f[0])}</div><div class="t">${esc(f[1] || "Kino " + f[0])}</div></div>
+      <div class="meta">${esc(f[2] || "Tarjima kino")}</div></div>`;
+  }).join("");
+  grid.querySelectorAll(".film").forEach(el => el.onclick = () => open(el.dataset.c));
+}
+
+function open(code) {
+  const url = `https://t.me/${BOT}?start=${encodeURIComponent(code)}`;
+  if (tg) { tg.HapticFeedback && tg.HapticFeedback.impactOccurred("light"); tg.openTelegramLink(url); tg.close(); }
+  else location.href = url;
+}
+document.getElementById("ch").onclick = e => { if (tg) { e.preventDefault(); tg.openTelegramLink("https://t.me/AZSKINOLAR"); } };
+document.getElementById("q").oninput = draw;
+chips(); draw();
+</script>
+</body>
+</html>
