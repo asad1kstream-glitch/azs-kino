@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AZS TARJIMA KINOLAR</title>
+<title>UzGrandKino TARJIMA KINOLAR</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{--bg:#0b0b0e;--card:#16161b;--line:#26262e;--text:#f2f2f4;--muted:#8d8d98;--red:#e3192c}
@@ -26,10 +26,10 @@ footer a{color:var(--text);text-decoration:none}
 </style>
 </head>
 <body>
-<header><div class="brand"><div class="logo">AZS</div><div class="sub">Tarjima kinolar</div></div></header>
-<h1>Top tomoshabinlar</h1>
+<header><div class="brand"><div class="logo">🎬 UzGrandKino</div><div class="sub">Tarjima kinolar</div></div></header>
+<h1>🏆 Top tomoshabinlar</h1>
 <div id="top"></div>
-<footer>Kanal: <a href="https://t.me/AZSKINOLAR" id="ch">@AZSKINOLAR</a></footer>
+<footer>📢 Kanal: <a href="https://t.me/UzGrandKino" id="ch">@UzGrandKino</a></footer>
 <script>
 const tg = window.Telegram && Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor("#0b0b0e"); tg.setBackgroundColor("#0b0b0e"); }
@@ -49,9 +49,9 @@ function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&l
 
 const box = document.getElementById("top");
 box.innerHTML = TOP.length
-  ? TOP.map((u, i) => `<div class="row${i < 3 ? " m" + i : ""}"><div class="pos">${i + 1}</div><div class="nm">${esc(u[0])}</div><div class="cn">${u[1]} ta kino</div></div>`).join("")
-  : `<div class="empty">Reyting hali bo'sh.<br>Kino ko'ring va birinchi bo'ling.</div>`;
-document.getElementById("ch").onclick = e => { if (tg) { e.preventDefault(); tg.openTelegramLink("https://t.me/AZSKINOLAR"); } };
+  ? TOP.map((u, i) => `<div class="row${i < 3 ? " m" + i : ""}"><div class="pos">${i + 1}</div><div class="nm">${esc(u[0])}</div><div class="cn">🎬 ${u[1]} ta kino</div></div>`).join("")
+  : `<div class="empty">🍿 Reyting hali bo'sh.<br>Kino ko'ring va birinchi bo'ling! 🥇</div>`;
+document.getElementById("ch").onclick = e => { if (tg) { e.preventDefault(); tg.openTelegramLink("https://t.me/UzGrandKino"); } };
 </script>
 </body>
 </html>
