@@ -38,7 +38,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:16px}
 const tg = window.Telegram && Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor("#05070f"); tg.setBackgroundColor("#05070f"); }
 
-
 // The bot puts the rating in the address after "#": base64url of {t: [[name, count], ...]}
 function load() {
   try {
@@ -48,14 +47,19 @@ function load() {
     return JSON.parse(new TextDecoder().decode(bytes));
   } catch (e) { return {}; }
 }
-const DATA = load();
-const TOP = Array.isArray(DATA.t) ? DATA.t : [];
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 const MEDAL = ["🥇", "🥈", "🥉"];
 const box = document.getElementById("top");
-box.innerHTML = TOP.length
-  ? TOP.map((u, i) => `<div class="row${i < 3 ? " m" + i : ""}"><div class="pos">${i < 3 ? MEDAL[i] : i + 1}</div><div class="nm">${esc(u[0])}</div><div class="cn">🎬 ${u[1]} ta kino</div></div>`).join("")
-  : `<div class="empty">🍿 Reyting hali bo'sh.<br>Kino ko'ring va birinchi bo'ling! 🥇</div>`;
+function render(TOP) {
+  box.innerHTML = TOP.length
+    ? TOP.map((u, i) => `<div class="row${i < 3 ? " m" + i : ""}"><div class="pos">${i < 3 ? MEDAL[i] : i + 1}</div><div class="nm">${esc(u[0])}</div><div class="cn">🎬 ${u[1]} ta kino</div></div>`).join("")
+    : `<div class="empty">🍿 Reyting hali bo'sh.<br>Kino ko'ring va birinchi bo'ling! 🥇</div>`;
+}
+const DATA = load();
+render(Array.isArray(DATA.t) ? DATA.t : []);
+// Always fetch the live rating from the bot's server, so an old cached link still shows today's TOP
+fetch("https://68-183-12-10.sslip.io/top.json?" + Date.now(), {cache: "no-store"})
+  .then(r => r.json()).then(d => { if (Array.isArray(d.t)) render(d.t); }).catch(() => {});
 document.getElementById("ch").onclick = e => { if (tg) { e.preventDefault(); tg.openTelegramLink("https://t.me/UzGrandKino"); } };
 </script>
 </body>
